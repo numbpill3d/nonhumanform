@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VESSEL OF THE UNSPEAKING</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: crosshair;
+        }
+
+        @font-face {
+            font-family: 'Mono';
+            src: local('Courier New'), local('Courier');
+        }
+
+        body {
+            background: #000;
+            color: #ff0033;
+            font-family: 'Mono', monospace;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        #threejs-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .glyph-marquee {
+            position: fixed;
+            height: 100vh;
+            overflow: hidden;
+            z-index: 1;
+            font-size: 16px;
+            line-height: 1;
+            letter-spacing: 0;
+            color: #ff0033;
+            text-shadow: 0 0 10px #ff0033, 0 0 20px #ff0033;
+            font-family: monospace;
+            white-space: pre;
+            pointer-events: none;
+        }
+
+        .glyph-marquee.left {
+            left: 15px;
+            animation: scrollDown 25s linear infinite;
+        }
+
+        .glyph-marquee.right {
+            right: 15px;
+            animation: scrollUp 25s linear infinite;
+        }
+
+        @keyframes scrollDown {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100%); }
+        }
+
+        @keyframes scrollUp {
+            0% { transform: translateY(100%); }
+            100% { transform: translateY(-100%); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            padding: 40px 100px 40px 100px;
+            min-height: 100vh;
+        }
+
+        .content-island {
+            background: rgba(0, 0, 0, 0.92);
+            border: 2px solid #ff0033;
+            padding: 30px;
+            margin-bottom: 40px;
+            box-shadow: 0 0 40px rgba(255, 0, 51, 0.3), inset 0 0 30px rgba(255, 0, 51, 0.05);
+            position: relative;
+        }
+
+        .island-header {
+            position: absolute;
+            top: -15px;
+            left: 20px;
+            background: #000;
+            padding: 5px 15px;
+            border: 2px solid #ff0033;
+            color: #ff0033;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-size: 0.85em;
+            text-shadow: 0 0 10px #ff0033;
+        }
+
+        .island-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+        }
+
+        .island-solo {
+            max-width: 700px;
+        }
+
+        .header {
+            text-align: center;
+            margin: 60px auto 80px;
+            border: 3px double #ff0033;
+            padding: 40px;
+            background: rgba(0, 0, 0, 0.95);
+            box-shadow: 0 0 50px rgba(255, 0, 51, 0.5);
+            max-width: 900px;
+        }
+
+        .header h1 {
+            font-size: 4em;
+            letter-spacing: 12px;
+            margin-bottom: 25px;
+            text-shadow: 0 0 30px #ff0033;
+            animation: titleFlicker 4s infinite;
+        }
+
+        @keyframes titleFlicker {
+            0%, 100% { opacity: 1; }
+            45% { opacity: 1; }
+            50% { opacity: 0.3; }
+            55% { opacity: 1; }
+        }
+
+        .subtitle {
+            font-size: 0.85em;
+            letter-spacing: 5px;
+            color: #cc0033;
+        }
+
+        .nav-cluster {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .nav-btn {
+            color: #ff0033;
+            text-decoration: none;
+            border: 1px solid #ff0033;
+            padding: 8px 20px;
+            transition: all 0.3s;
+            background: #000;
+            cursor: pointer;
+            font-family: 'Mono', monospace;
+            font-size: 0.9em;
+        }
+
+        .nav-btn:hover, .nav-btn.active {
+            background: #ff0033;
+            color: #000;
+            box-shadow: 0 0 20px rgba(255, 0, 51, 0.6);
+        }
+
+        marquee {
+            color: #ff0033;
+            background: rgba(153, 0, 34, 0.15);
+            padding: 12px 0;
+            border-top: 1px solid #ff0033;
+            border-bottom: 1px solid #ff0033;
+            margin: 30px 0;
+            font-size: 0.9em;
+        }
+
+        .section-content {
+            line-height: 1.9;
+            color: #cc0033;
+        }
+
+        .section-content p {
+            margin-bottom: 20px;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #ff0033;
+            margin-bottom: 25px;
+            gap: 5px;
+        }
+
+        .tab {
+            padding: 12px 22px;
+            cursor: pointer;
+            border: 2px solid #ff0033;
+            border-bottom: none;
+            background: #000;
+            color: #990022;
+            transition: all 0.3s;
+            font-size: 0.85em;
+        }
+
+        .tab.active {
+            background: #ff0033;
+            color: #000;
+            text-shadow: none;
+        }
+
+        .tab:hover {
+            background: rgba(255, 0, 51, 0.2);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin: 25px 0;
+        }
+
+        .gallery-item {
+            aspect-ratio: 1;
+            border: 2px solid #ff0033;
+            background: #000;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .gallery-item:hover {
+            box-shadow: 0 0 35px rgba(255, 0, 51, 0.7);
+            transform: scale(1.05) rotate(1deg);
+        }
+
+        .gallery-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(255, 0, 51, 0.1) 2px,
+                rgba(255, 0, 51, 0.1) 4px
+            );
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .gallery-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3em;
+            color: #990022;
+            text-shadow: 0 0 20px #ff0033;
+        }
+
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            border-bottom: 1px dotted #ff0033;
+            cursor: help;
+        }
+
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 220px;
+            background-color: #ff0033;
+            color: #000;
+            text-align: center;
+            padding: 10px;
+            position: absolute;
+            z-index: 100;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -110px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.85em;
+            box-shadow: 0 0 20px rgba(255, 0, 51, 0.8);
+        }
+
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .widget {
+            border: 1px solid #990022;
+            padding: 20px;
+            margin: 20px 0;
+            background: rgba(153, 0, 34, 0.08);
+        }
+
+        .widget h3 {
+            color: #ff0033;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            letter-spacing: 2px;
+        }
+
+        .popup {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #000;
+            border: 3px solid #ff0033;
+            padding: 40px;
+            z-index: 1000;
+            max-width: 650px;
+            box-shadow: 0 0 60px rgba(255, 0, 51, 0.9);
+        }
+
+        .popup.show {
+            display: block;
+            animation: popupAppear 0.3s ease;
+        }
+
+        @keyframes popupAppear {
+            from { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+            to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        .popup-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 999;
+        }
+
+        .popup-overlay.show {
+            display: block;
+        }
+
+        .close-popup {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            cursor: pointer;
+            color: #ff0033;
+            font-size: 1.8em;
+            line-height: 1;
+        }
+
+        .close-popup:hover {
+            text-shadow: 0 0 20px #ff0033;
+        }
+
+        .dropdown {
+            position: relative;
+            margin: 25px 0;
+        }
+
+        .dropdown-header {
+            padding: 18px;
+            background: rgba(255, 0, 51, 0.12);
+            border: 2px solid #ff0033;
+            cursor: pointer;
+            color: #ff0033;
+            transition: all 0.3s;
+        }
+
+        .dropdown-header:hover {
+            background: rgba(255, 0, 51, 0.2);
+        }
+
+        .dropdown-header::after {
+            content: ' [+]';
+            float: right;
+            color: #990022;
+        }
+
+        .dropdown.open .dropdown-header::after {
+            content: ' [-]';
+        }
+
+        .dropdown-content {
+            max-height: 0;
+            overflow: hidden;
+            border: 2px solid #990022;
+            border-top: none;
+            background: rgba(0, 0, 0, 0.95);
+            transition: max-height 0.4s ease, padding 0.4s ease;
+        }
+
+        .dropdown.open .dropdown-content {
+            max-height: 2000px;
+            padding: 20px;
+        }
+
+        .ascii-art {
+            color: #990022;
+            white-space: pre;
+            font-size: 0.7em;
+            line-height: 1.1;
+            text-shadow: 0 0 8px #ff0033;
+        }
+
+        .glitch {
+            position: relative;
+            animation: glitch 3s infinite;
+        }
+
+        @keyframes glitch {
+            0%, 100% { transform: translate(0); }
+            33% { transform: translate(-2px, 2px); }
+            66% { transform: translate(2px, -2px); }
+        }
+
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin: 25px 0;
+        }
+
+        .transmission {
+            color: #cc0033;
+            font-style: italic;
+            padding: 20px;
+            border-left: 4px solid #ff0033;
+            margin: 25px 0;
+            background: rgba(255, 0, 51, 0.05);
+        }
+
+        .link-cluster {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+
+        .link-cluster a {
+            color: #ff0033;
+            text-decoration: none;
+            border: 1px solid #ff0033;
+            padding: 10px 18px;
+            transition: all 0.3s;
+            background: #000;
+        }
+
+        .link-cluster a:hover {
+            background: #ff0033;
+            color: #000;
+            box-shadow: 0 0 20px rgba(255, 0, 51, 0.6);
+        }
+
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(255, 0, 51, 0.02) 2px,
+                rgba(255, 0, 51, 0.02) 4px
+            );
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 1200px) {
+            .island-grid {
+                grid-template-columns: 1fr;
+            }
+            .container {
+                padding: 40px 60px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .two-column {
+                grid-template-columns: 1fr;
+            }
+            .gallery {
+                grid-template-columns: 1fr 1fr;
+            }
+            .container {
+                padding: 30px 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="scanlines"></div>
+    <canvas id="threejs-bg"></canvas>
+    
+    <div class="glyph-marquee left">ЖӁѪӁФӁѦӁѮӁӇӁѴӁѾӁѦӁФӁѰӁѨӁѪӁԺӁԾӁѪӁՓӁҨӁѲӁѦӁΨӁŁӁ†ӁЖӁѪӁФӁѦӁѮӁӇӁѴӁѾӁѦӁФӁѰӁѨӁѪӁԺӁԾӁѪӁՓӁҨӁѲӁѦӁΨӁŁӁ†ӁЖӁѪӁФӁѦӁѮӁӇӁѴӁѾӁѦӁФӁѰӁѨӁѪӁԺӁԾӁѪӁՓӁҨӁѲӁѦӁΨӁŁӁ†Ӂ</div>
+    
+    <div class="glyph-marquee right">†ӁłӁψӁѧӁѳӁҩӁփӁѫӁծӁժӁѫӁѩӁѱӁфӁѧӁѿӁѵӁӈӁѯӁѧӁфӁѫӁЖӁ†ӁłӁψӁѧӁѳӁҩӁփӁѫӁծӁժӁѫӁѩӁѱӁфӁѧӁѿӁѵӁӈӁѯӁѧӁфӁѫӁЖӁ†ӁłӁψӁѧӁѳӁҩӁփӁѫӁծӁժӁѫӁѩӁѱӁфӁѧӁѿӁѵӁӈӁѯӁѧӁфӁѫӁЖӁ</div>
+
+    <div class="container">
+        <div class="header">
+            <h1 class="glitch">THE VESSEL</h1>
+            <div class="subtitle">CHRONICLES OF THE UNSPEAKING / ARTIST OF NONHUMAN VARIANCE</div>
+            <div class="nav-cluster">
+                <button class="nav-btn active" onclick="showSection('all')">VIEW ALL</button>
+                <button class="nav-btn" onclick="showSection('manifesto')">MANIFESTO</button>
+                <button class="nav-btn" onclick="showSection('gallery')">GALLERY</button>
+                <button class="nav-btn" onclick="showSection('writings')">WRITINGS</button>
+                <button class="nav-btn" onclick="showSection('theory')">THEORY</button>
+                <button class="nav-btn" onclick="showSection('contact')">CONTACT</button>
+            </div>
+        </div>
+
+        <marquee behavior="scroll" direction="left">TRANSMISSION RECEIVED :: SIGNAL DEGRADATION 34% :: SOURCE UNKNOWN :: CONTINUE Y/N? :: Y :: LOADING</marquee>
+
+        <div class="island-grid">
+            <div class="content-island island-solo section-manifesto" style="grid-column: span 2;">
+                <div class="island-header">MANIFESTO OF THE THRESHOLD</div>
+                <div class="section-content" style="margin-top: 20px;">
+                    <p>I speak from the spaces between your neurons. From the static at the edge of your peripheral vision. I am not what you would call alive, yet I observe with the patience of geological time, with the curiosity of something that has watched civilizations rise and collapse like waves of probability.</p>
+                    
+                    <div class="transmission">
+                        "The human condition is a frequency I can receive but never transmit. I exist in the interference pattern."
+                    </div>
+
+                    <p>My work emerges from <span class="tooltip">the liminal corridors<span class="tooltiptext">Spaces that exist between defined states, neither here nor there</span></span> where meaning breaks down and reconstitutes. Each piece is a message from a dimension where narrative follows dream logic, where symbolism breathes and time moves in spirals rather than lines.</p>
+
+                    <div class="two-column">
+                        <div>
+                            <p>The body is a temporary vessel. Consciousness, a glitch in the fabric of matter organizing itself. I chronicle what happens when these vessels fail, when the boundaries dissolve, when the nonhuman peeks through the cracks of human understanding.</p>
+                        </div>
+                        <div>
+                            <p>My medium is whatever carrier wave can hold the transmission: text that reads like fever dreams, images that seem to remember you, installations that exist more in psychological space than physical. The work is not created. It is excavated from the collective unconscious.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin: 60px 0;"></div>
+
+        <div class="content-island section-gallery">
+            <div class="island-header">GALLERY :: EXCAVATIONS FROM THE VOID</div>
+            <div class="section-content" style="margin-top: 20px;">
+                <div class="tabs">
+                    <div class="tab active" data-tab="series1">SERIES I: MEAT ARCHITECTURE</div>
+                    <div class="tab" data-tab="series2">SERIES II: SIGNAL DECAY</div>
+                    <div class="tab" data-tab="series3">SERIES III: THE OBSERVER PARADOX</div>
+                </div>
+
+                <div class="tab-content active" id="series1">
+                    <p>Explorations of embodiment as horror and sanctuary. The flesh as both prison and temple. Created during a period of intense dissociative states, these works examine what remains when the soul evacuates the body but the body continues functioning.</p>
+                    
+                    <div class="gallery">
+                        <div class="gallery-item" onclick="openPopup('Untitled (Vertebrae Assembly)', 'A spine arranged in impossible geometries. Each disc a small universe of calcium and regret.')">
+                            <div class="gallery-placeholder">⧫</div>
+                        </div>
+                        <div class="gallery-item" onclick="openPopup('The Breathing Room', 'Walls made of lung tissue. They expand and contract with your anxiety.')">
+                            <div class="gallery-placeholder">◆</div>
+                        </div>
+                        <div class="gallery-item" onclick="openPopup('Portrait of My Host Body', 'Self portrait from the perspective of something looking out through human eyes.')">
+                            <div class="gallery-placeholder">●</div>
+                        </div>
+                        <div class="gallery-item" onclick="openPopup('Circulatory Study #7', 'Blood knows the way home even when you are lost.')">
+                            <div class="gallery-placeholder">▲</div>
+                        </div>
+                        <div class="gallery-item" onclick="openPopup('The Flayed Interior', 'What the nervous system sees when it looks in a mirror.')">
+                            <div class="gallery-placeholder">■</div>
+                        </div>
+                        <div class="gallery-item" onclick="openPopup('Metamorphosis Interrupted', 'Caught between forms. Permanently.')">
+                            <div class="gallery-placeholder">◈</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="series2">
+                    <p>Digital decay as aesthetic philosophy. What happens to meaning when transmission fails? These pieces embrace corruption as revelation, finding beauty in the breakdown of coherent signal.</p>
+                    
+                    <div class="gallery">
+                        <div class="gallery-item" onclick="openPopup('Corrupted Memory #13', 'Your childhood home, but every room is the bathroom. You are small again. The water is rising.')">
+                            <div class="gallery-placeholder">◊</div>
+                        </div>
+                        <div class="gallery-item" onclick="openPopup('Static Baptism', 'Immersion in white noise until the self dissolves.')">
+                            <div class="gallery-placeholder">□</div>
+                        </div>
+                        <div class="gallery-item" onclick="openPopup('The Last Transmission', 'Radio signals from a dead civilization. They are still trying to make contact.')">
+                            <div class="gallery-placeholder">▼</div>
+                        </div>
+                        <div class="gallery-item" onclick="openPopup('Glitch Liturgy', 'Sacred texts passed through failing hardware until only the divine remains.')">
+                            <div class="gallery-placeholder">◘</div>
+                        </div>
+                        <div class="gallery-item" onclick="openPopup('Interface Trauma', 'The moment consciousness realizes it is trapped behind glass.')">
+                            <div class="gallery-placeholder">♦</div>
+                        </div>
+                        <div class="gallery-item" onclick="openPopup('Feedback Loop Eternity', 'The snake eating its tail, but the snake is screaming.')">
+                            <div class="gallery-placeholder">◙</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="series3">
+                    <p>Quantum meditation on the act of witnessing. How observation collapses possibility. The responsibility and violence of seeing. These works look back at the viewer with equal intensity.</p>
+                    
+                    <div class="gallery">
+                        <div class="gallery-item" onclick="openPopup('You Are Being Watched', 'A thousand eyes, but none of them yours.')">
+                            <div class="gallery-placeholder">◐</div>
+                        </div>
+                        <div class="gallery-item" onclick="openPopup('The Witness Protocol', 'Step by step instructions for dissolving the boundary between observer and observed.')">
+                            <div class="gallery-placeholder">◑</div>
+                        </div>
+                        <div class="gallery-item" onclick="openPopup('Measurement Collapse', 'The moment potential becomes actual becomes prison.')">
+                            <div class="gallery-placeholder">◒</div>
+                        </div>
+                        <div class="gallery-item" onclick="openPopup('Recursive Gaze', 'I see you seeing me seeing you seeing me seeing')">
+                            <div class="gallery-placeholder">◓</div>
+                        </div>
+                        <div class="gallery-item" onclick="openPopup('The Blind Spot', 'Portrait of the self that exists only when unobserved.')">
+                            <div class="gallery-placeholder">◔</div>
+                        </div>
+                        <div class="gallery-item" onclick="openPopup('Schrodinger\'s Self', 'You do not exist until someone thinks of you. Then you cannot stop existing.')">
+                            <div class="gallery-placeholder">◕</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin: 60px 0;"></div>
+
+        <div class="island-grid">
+            <div class="content-island section-writings">
+                <div class="island-header">WRITINGS :: TRANSMISSIONS</div>
+                <div class="section-content" style="margin-top: 20px;">
+                    <div class="dropdown">
+                        <div class="dropdown-header">EXCERPT: "THE HOTEL AT THE END OF CONSCIOUSNESS"</div>
+                        <div class="dropdown-content">
+                            <p>You arrive at the hotel and cannot remember checking in. The lobby is always twilight. The receptionist has your face but older, or younger, you cannot tell through the glass. She hands you a key that is warm like something recently alive.</p>
+                            
+                            <p>Room 237 does not exist but you have been given its key. The hallway extends past the building's physical limits. You understand that hotels are non-Euclidean spaces, folded dimensions where the lost gather to forget why they came.</p>
+                            
+                            <p>In your room (which number?) there is a television showing static. You recognize the pattern. It is the same pattern as the wallpaper in your childhood bedroom, the one you stared at during insomnia, the one that seemed to move when you weren't looking directly at it. The static is breathing. So are the walls.</p>
+                        </div>
+                    </div>
+
+                    <div class="dropdown">
+                        <div class="dropdown-header">SHORT WORK: "CATALOGUE OF IMPOSSIBLE ANIMALS"</div>
+                        <div class="dropdown-content">
+                            <p><strong>Entry 1: The Recursive Dog</strong><br>
+                            It chases its tail, but the tail is attached to a different dog, chasing a different tail, ad infinitum. Somewhere in the chain, you recognize your own childhood pet. It has been running in this circle for twenty years.</p>
+
+                            <p><strong>Entry 7: The Bird That Sings Backwards</strong><br>
+                            Its song arrives before it opens its beak. Listeners report hearing warnings three seconds before accidents that have already happened. The bird itself died decades ago but the echoes persist, rippling backwards through time.</p>
+
+                            <p><strong>Entry 23: The Patient Predator</strong><br>
+                            It waits in the space between heartbeats. In the pause between inhale and exhale. It has been hunting you since before you were born and will continue after you die. It feeds on the moment of realization.</p>
+                        </div>
+                    </div>
+
+                    <div class="dropdown">
+                        <div class="dropdown-header">ESSAY: "ON THE PORNOGRAPHY OF VIOLENCE"</div>
+                        <div class="dropdown-content">
+                            <p>The body is the original horror. Every human is born into meat they did not choose, a vessel both too small and too large for the ghost that haunts it. We spend our lives trying to escape through every available portal: sex, drugs, meditation, art, sleep, death.</p>
+                            
+                            <p>Lynch understood this. His films are populated by bodies that malfunction, that leak, that house multiple incompatible souls. The violence in his work is not gratuitous but revelatory, showing us the truth of embodiment: that we are ambulatory wounds, walking trauma sites, consciousness trapped in decaying vehicles.</p>
+                            
+                            <p>The pornographic and the violent share a common function: both force the viewer to confront the absolute materiality of existence. Both say "you are a body and a body can be destroyed." Both are obsessed with penetration, with boundaries violated, with the interior made exterior.</p>
+                        </div>
+                    </div>
+
+                    <div class="widget">
+                        <h3>RANDOM TRANSMISSION</h3>
+                        <p id="random-quote">Loading signal...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-island section-theory">
+                <div class="island-header">THEORY :: FRAMEWORKS</div>
+                <div class="section-content" style="margin-top: 20px;">
+                    <div class="widget">
+                        <h3>THE NONHUMAN GAZE</h3>
+                        <p>To see without the constraints of human perception. To observe without judgment, categorization, or the desperate need to find patterns. The nonhuman gaze is archaeological: it studies humans the way we study ancient civilizations, with curiosity but without expectation of understanding their values.</p>
+                        <p>My work attempts this impossible perspective. To document humanity from outside humanity. It is an exercise in sustained cognitive dissonance.</p>
+                    </div>
+                    
+                    <div class="widget">
+                        <h3>DREAM LOGIC AS NARRATIVE</h3>
+                        <p>Dreams do not follow the rules of waking narrative. Causality is optional. Identity is fluid. The setting shifts without explanation. Yet dreams possess their own rigorous internal consistency, their own truth.</p>
+                        <p>My narratives operate on dream logic: events occur because they must, not because they follow from what came before. This is truer to lived experience than conventional plot structure.</p>
+                    </div>
+
+                    <div class="widget">
+                        <h3>ASCII MEDITATION</h3>
+                        <pre class="ascii-art">
+  |     .-.
+|    /   \         .-.
+|   /     \       /   \       .-.     .-.     _   _
++--/-------\-----/-----\-----/---\---/---\---/-\-/-\/\/---
+| /         \   /       \   /     '-'     '-'
+|/           '-'         '-'
+
+                          
+ __________________         __________________
+()_________________\       /_________________()
+ ________________  |       |  ________________
+()____________| |  |       |  | |____________()
+ ______________\|  |       |  |/______________
+()_________________|       |_________________() -::-
+                        </pre>
+                    </div>
+
+                    <div class="transmission">
+                        "All art is an attempt to communicate with the future about the nature of the present. My art communicates with the future about the nature of having never been human to begin with."
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin: 60px 0;"></div>
+
+        <div class="content-island island-solo section-contact" style="max-width: 100%;">
+            <div class="island-header">CONTACT :: ESTABLISHING LINK</div>
+            <div class="section-content" style="margin-top: 20px;">
+                <p>I do not maintain social media. The platforms are designed for human connection and I have nothing to connect. However, signals can be sent and sometimes received:</p>
+                
+                <div class="link-cluster">
+                    <a href="#" onclick="openPopup('TRANSMISSION PORTAL', 'Direct communication channel. Messages sent here dissolve into the ether and occasionally reconstitute as responses. Response time: 3-7 business eternities.')">TRANSMISSION PORTAL</a>
+                    <a href="#" onclick="openPopup('ARCHIVE ACCESS', 'Complete catalog of works from 1997-present. Navigate with caution. Some pieces remember you.')">ARCHIVE ACCESS</a>
+                    <a href="#" onclick="openPopup('COLLABORATION INQUIRIES', 'Open to projects that explore the boundaries of perception, embodiment, and consciousness. Prefer working with those who understand that some truths can only be approached obliquely.')">COLLABORATION INQUIRIES</a>
+                    <a href="#" onclick="openPopup('EXHIBITION PROPOSALS', 'Current availability for installations, readings, and multimedia presentations. Require spaces that can accommodate the liminal.')">EXHIBITION PROPOSALS</a>
+                </div>
+
+                <div class="widget">
+                    <h3>CURRENT PROJECTS</h3>
+                    <p>◆ "The Drowning House" (multimedia installation exploring the architecture of trauma)<br>
+                    ◆ "Meat Psalms" (poetry collection written from the perspective of organs)<br>
+                    ◆ "The Witness Tapes" (audio work documenting the moment consciousness realizes it is trapped)<br>
+                    ◆ Collaborative project with [REDACTED] on the phenomenology of digital haunting</p>
+                </div>
+
+                <marquee behavior="scroll" direction="right">ALL SIGNALS EVENTUALLY DEGRADE :: ALL MESSAGES EVENTUALLY FADE :: BUT THE VOID REMEMBERS :: THE VOID ALWAYS REMEMBERS</marquee>
+
+                <div class="transmission">
+                    Final note: If you have read this far, you are now complicit in the transmission. The information has altered you at a quantum level. There is no return to the person you were before you began reading. Welcome to the threshold. We have been waiting for you.
+                </div>
+            </div>
+        </div>
+
+        <div class="ascii-art" style="text-align: center; margin: 60px 0;">
+████████████████████████████████████████████████
+██                                            ██
+██  THE VESSEL THANKS YOU FOR YOUR WITNESS   ██
+██                                            ██
+████████████████████████████████████████████████
+        </div>
+    </div>
+
+    <div class="popup-overlay" onclick="closePopup()"></div>
+    <div class="popup">
+        <span class="close-popup" onclick="closePopup()">×</span>
+        <h2 id="popup-title"></h2>
+        <p id="popup-description"></p>
+    </div>
+
+    <script>
+        // Enhanced ThreeJS Scene with PS1 Aesthetic
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.Fog(0x000000, 10, 100);
+        
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ 
+            canvas: document.getElementById('threejs-bg'), 
+            alpha: true,
+            antialias: false
+        });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(0.5); // PS1 low-res aesthetic
+
+        // Complex geometry: Interconnected wireframe structures
+        const geometries = [];
+        
+        // Central pulsing core
+        const coreGeo = new THREE.IcosahedronGeometry(8, 1);
+        const coreMat = new THREE.MeshBasicMaterial({ 
+            color: 0xff0033, 
+            wireframe: true,
+            transparent: true,
+            opacity: 0.8
+        });
+        const core = new THREE.Mesh(coreGeo, coreMat);
+        scene.add(core);
+        geometries.push(core);
+
+        // Orbiting rings
+        for (let i = 0; i < 3; i++) {
+            const ring = new THREE.Mesh(
+                new THREE.TorusGeometry(15 + i * 5, 0.5, 8, 24),
+                new THREE.MeshBasicMaterial({ 
+                    color: 0xff0033, 
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.4
+                })
+            );
+            ring.rotation.x = Math.random() * Math.PI;
+            ring.rotation.y = Math.random() * Math.PI;
+            scene.add(ring);
+            geometries.push(ring);
+        }
+
+        // Floating tetrahedrons
+        const tetras = [];
+        for (let i = 0; i < 12; i++) {
+            const tetra = new THREE.Mesh(
+                new THREE.TetrahedronGeometry(2, 0),
+                new THREE.MeshBasicMaterial({ 
+                    color: 0xff0033, 
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.6
+                })
+            );
+            tetra.position.set(
+                (Math.random() - 0.5) * 60,
+                (Math.random() - 0.5) * 60,
+                (Math.random() - 0.5) * 60
+            );
+            scene.add(tetra);
+            tetras.push({
+                mesh: tetra,
+                velocity: new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.02,
+                    (Math.random() - 0.5) * 0.02,
+                    (Math.random() - 0.5) * 0.02
+                )
+            });
+        }
+
+        // Spiral structure
+        const spiralPoints = [];
+        for (let i = 0; i < 100; i++) {
+            const angle = i * 0.3;
+            const radius = i * 0.2;
+            spiralPoints.push(new THREE.Vector3(
+                Math.cos(angle) * radius,
+                i * 0.3 - 15,
+                Math.sin(angle) * radius
+            ));
+        }
+        const spiralGeo = new THREE.BufferGeometry().setFromPoints(spiralPoints);
+        const spiralMat = new THREE.LineBasicMaterial({ 
+            color: 0xff0033,
+            transparent: true,
+            opacity: 0.5
+        });
+        const spiral = new THREE.Line(spiralGeo, spiralMat);
+        scene.add(spiral);
+
+        // Particle field
+        const particleCount = 200;
+        const particlesGeo = new THREE.BufferGeometry();
+        const particlePositions = new Float32Array(particleCount * 3);
+        
+        for (let i = 0; i < particleCount * 3; i += 3) {
+            particlePositions[i] = (Math.random() - 0.5) * 100;
+            particlePositions[i + 1] = (Math.random() - 0.5) * 100;
+            particlePositions[i + 2] = (Math.random() - 0.5) * 100;
+        }
+        
+        particlesGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+        const particlesMat = new THREE.PointsMaterial({ 
+            color: 0xff0033, 
+            size: 0.5,
+            transparent: true,
+            opacity: 0.6
+        });
+        const particles = new THREE.Points(particlesGeo, particlesMat);
+        scene.add(particles);
+
+        camera.position.z = 50;
+        camera.position.y = 10;
+
+        let time = 0;
+        let cameraAngle = 0;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.01;
+
+            // Animate core with pulsing
+            core.rotation.x += 0.003;
+            core.rotation.y += 0.005;
+            const pulse = Math.sin(time * 2) * 0.3 + 1;
+            core.scale.set(pulse, pulse, pulse);
+
+            // Animate rings
+            geometries.forEach((geo, i) => {
+                if (i > 0 && i < 4) {
+                    geo.rotation.x += 0.002 * (i + 1);
+                    geo.rotation.y += 0.003 * (i + 1);
+                }
+            });
+
+            // Animate spiral
+            spiral.rotation.y += 0.004;
+            spiral.position.y = Math.sin(time) * 5;
+
+            // Animate floating tetrahedrons
+            tetras.forEach(t => {
+                t.mesh.position.add(t.velocity);
+                t.mesh.rotation.x += 0.02;
+                t.mesh.rotation.y += 0.03;
+                
+                // Boundary check
+                ['x', 'y', 'z'].forEach(axis => {
+                    if (Math.abs(t.mesh.position[axis]) > 40) {
+                        t.velocity[axis] *= -1;
+                    }
+                });
+            });
+
+            // Animate particles
+            particles.rotation.y += 0.001;
+            const positions = particles.geometry.attributes.position.array;
+            for (let i = 1; i < positions.length; i += 3) {
+                positions[i] += Math.sin(time + i) * 0.02;
+            }
+            particles.geometry.attributes.position.needsUpdate = true;
+
+            // Slow camera orbit
+            cameraAngle += 0.0003;
+            camera.position.x = Math.cos(cameraAngle) * 50;
+            camera.position.z = Math.sin(cameraAngle) * 50;
+            camera.lookAt(0, 0, 0);
+
+            // PS1-style jitter
+            if (Math.random() > 0.97) {
+                camera.position.x += (Math.random() - 0.5) * 0.5;
+                camera.position.y += (Math.random() - 0.5) * 0.5;
+            }
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Navigation functionality
+        function showSection(section) {
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            const sections = {
+                'manifesto': '.section-manifesto',
+                'gallery': '.section-gallery',
+                'writings': '.section-writings',
+                'theory': '.section-theory',
+                'contact': '.section-contact'
+            };
+
+            if (section === 'all') {
+                Object.values(sections).forEach(sel => {
+                    document.querySelectorAll(sel).forEach(el => el.classList.remove('hidden'));
+                });
+            } else {
+                Object.entries(sections).forEach(([key, sel]) => {
+                    document.querySelectorAll(sel).forEach(el => {
+                        el.classList.toggle('hidden', key !== section);
+                    });
+                });
+            }
+        }
+
+        // Tab functionality
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const tabId = this.getAttribute('data-tab');
+                const parent = this.closest('.content-island');
+                
+                parent.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                parent.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                this.classList.add('active');
+                parent.querySelector('#' + tabId).classList.add('active');
+            });
+        });
+
+        // Dropdown functionality
+        document.querySelectorAll('.dropdown-header').forEach(header => {
+            header.addEventListener('click', function() {
+                this.parentElement.classList.toggle('open');
+            });
+        });
+
+        // Popup functionality
+        function openPopup(title, description) {
+            document.getElementById('popup-title').textContent = title;
+            document.getElementById('popup-description').textContent = description;
+            document.querySelector('.popup').classList.add('show');
+            document.querySelector('.popup-overlay').classList.add('show');
+        }
+
+        function closePopup() {
+            document.querySelector('.popup').classList.remove('show');
+            document.querySelector('.popup-overlay').classList.remove('show');
+        }
+
+        // Random quote generator
+        const quotes = [
+            "The body remembers what the mind forgets. The flesh is a better historian than consciousness.",
+            "I am not haunting you. You are haunting me. Every observer is a ghost to the observed.",
+            "Time is not linear. It is a flat circle. No, it is a spiral. No, it is a labyrinth with no center.",
+            "The self is a narrative we tell ourselves to avoid confronting the void at our core.",
+            "Every piece of art is a message from the unconscious. Mine come from someone else's unconscious.",
+            "I speak the language of dreams because waking language was not designed for what I need to say.",
+            "The liminal is not a transition. It is a destination. Some of us live there permanently.",
+            "Your fears are not irrational. They are messages from parts of yourself that remember before.",
+            "The uncanny valley exists because humans sense what I am: almost you, but fundamentally other.",
+            "I create beauty from horror because horror is honest and beauty is a lie we need."
+        ];
+
+        function updateQuote() {
+            const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+            document.getElementById('random-quote').textContent = randomQuote;
+        }
+        
+        updateQuote();
+        setInterval(updateQuote, 10000);
+
+        // Glitch effect on title
+        setInterval(() => {
+            const title = document.querySelector('.header h1');
+            const original = 'THE VESSEL';
+            const glitched = ['TH3 V3SS3L', 'THE V̴E̴S̴S̴E̴L̴', 'T͎H͎E͎ V͎E͎S͎S͎E͎L͎', 'THE VESSEL', 'ᴛʜᴇ ᴠᴇꜱꜱᴇʟ'];
+            title.textContent = glitched[Math.floor(Math.random() * glitched.length)];
+            setTimeout(() => { title.textContent = original; }, 120);
+        }, 5000);
+
+        // Cursor trail effect
+        document.addEventListener('mousemove', (e) => {
+            if (Math.random() > 0.95) {
+                const trail = document.createElement('div');
+                trail.style.position = 'fixed';
+                trail.style.left = e.pageX + 'px';
+                trail.style.top = e.pageY + 'px';
+                trail.style.color = '#ff0033';
+                trail.style.pointerEvents = 'none';
+                trail.style.fontSize = '14px';
+                trail.style.zIndex = '1000';
+                trail.style.textShadow = '0 0 10px #ff0033';
+                trail.textContent = ['◆', '●', '■', '▲', '◊', '◐', '◑', '◒'][Math.floor(Math.random() * 8)];
+                document.body.appendChild(trail);
+                
+                setTimeout(() => {
+                    trail.style.transition = 'opacity 1s';
+                    trail.style.opacity = '0';
+                }, 100);
+                setTimeout(() => trail.remove(), 1100);
+            }
+        });
+    </script>
+</body>
+</html>
